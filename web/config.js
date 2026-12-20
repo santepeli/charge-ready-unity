@@ -127,7 +127,7 @@ export const CONFIG = {
   // Test tools show only while developing: on a local server or with ?dev in the address, never on the public link.
   testHosts: ['localhost', '127.0.0.1'], testParam: 'dev',
   // Playtest feedback goes to a Google Form; the entry ids are the form's rating, comment and context fields.
-  feedback: { url: 'https://docs.google.com/forms/d/e/1FAIpQLScung3bIhYeI1f7jp5p0HdvOltBj5MNEGrq6B0dgqT_nHEuJg/formResponse', rating: 'entry.479865998', comment: 'entry.2008571313', context: 'entry.1523141008', build: 'v116', maxChars: 1000 },
+  feedback: { url: 'https://docs.google.com/forms/d/e/1FAIpQLScung3bIhYeI1f7jp5p0HdvOltBj5MNEGrq6B0dgqT_nHEuJg/formResponse', rating: 'entry.479865998', comment: 'entry.2008571313', context: 'entry.1523141008', build: 'v117', maxChars: 1000 },
   // Ads and shop: rewarded ads are always the player's choice; a break ad shows only after a stage card, not in the first firstSec at the
   // first station and at least gapSec after any ad. The web build plays a mockSec test card; the app build plugs in the ad SDK and store.
   // A pad that is at least padShare paid can be finished with a rewarded ad; the starter pack is offered once after starterAfterSec.

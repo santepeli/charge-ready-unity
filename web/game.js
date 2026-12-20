@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { upgradeCost, chargeFee, capacity, chargeTime, padCost, offlineEarnings, fineFor, city, setCity } from './economy.js';
 import { createInput } from './input.js';
 import { createTelemetry } from './telemetry.js';
-import { createAds } from './ads.js';
+import { createAds, storeless } from './ads.js';
 import { buildGenerator, buildRivalVan, worldSize, mat, paintedMat, tileTexture, buildDecorStages, buildCar, buildCharger, buildCafe, kitGeometry, buildTable, buildPerson, stepPerson, buildDecor, buildPolice, buildOfficer, buildOffice, buildKiosk, buildCupMaterials, buildBillMaterials, buildTieIcon, buildCoinIcon, buildFloorTile, buildPowerup, buildBus, foodGeometry, buildLimo, buildStationDecor, buildMachine, buildStationFrame } from './models.js';
 import { createAudio } from './audio.js';
 import { createMobile } from './mobile.js';
@@ -2206,7 +2206,8 @@ function renderSettings() {
   $('shopNoAds').textContent = state.shop.noAds ? 'Owned ✓' : AD.shop.noAds.price;
   $('shopNoAds').disabled = state.shop.noAds;
   $('shopStarter').textContent = AD.shop.starter.price;
-  $('shopStarterRow').hidden = state.shop.starter;
+  $('shopNoAds').parentElement.hidden = storeless();
+  $('shopStarterRow').hidden = state.shop.starter || storeless();
   $('privacyRow').hidden = !window.ChargeReadyAds?.privacyNeeded?.();
 }
 $('privacyBtn').onclick = () => window.ChargeReadyAds.privacy();
