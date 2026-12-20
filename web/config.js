@@ -127,7 +127,7 @@ export const CONFIG = {
   // Test tools show only while developing: on a local server or with ?dev in the address, never on the public link.
   testHosts: ['localhost', '127.0.0.1'], testParam: 'dev',
   // Playtest feedback goes to a Google Form; the entry ids are the form's rating, comment and context fields.
-  feedback: { url: 'https://docs.google.com/forms/d/e/1FAIpQLScung3bIhYeI1f7jp5p0HdvOltBj5MNEGrq6B0dgqT_nHEuJg/formResponse', rating: 'entry.479865998', comment: 'entry.2008571313', context: 'entry.1523141008', build: 'v115', maxChars: 1000 },
+  feedback: { url: 'https://docs.google.com/forms/d/e/1FAIpQLScung3bIhYeI1f7jp5p0HdvOltBj5MNEGrq6B0dgqT_nHEuJg/formResponse', rating: 'entry.479865998', comment: 'entry.2008571313', context: 'entry.1523141008', build: 'v116', maxChars: 1000 },
   // Ads and shop: rewarded ads are always the player's choice; a break ad shows only after a stage card, not in the first firstSec at the
   // first station and at least gapSec after any ad. The web build plays a mockSec test card; the app build plugs in the ad SDK and store.
   // A pad that is at least padShare paid can be finished with a rewarded ad; the starter pack is offered once after starterAfterSec.
@@ -395,8 +395,11 @@ export const CONFIG = {
     leanRate: 8,
     popSec: 0.35,
     popOvershoot: 1.7,
-    stepRate: 11, carryArms: -1.1,
-    stepSwing: 0.6,
+    // Stride wheel: legs swing up to stepSwing (rad) at strideFull u/s, a step lasts while the planted foot sweeps strideGrip of the
+    // ground passed, the swing eases at strideEase/s, a jump over strideJump is a teleport, the forward leg lifts by stepLift and
+    // arms swing armShare of the legs.
+    stepSwing: 0.95, strideFull: 6, strideGrip: 0.8, strideEase: 10, strideJump: 1, stepLift: 0.08, armShare: 0.7,
+    carryArms: -1.1,
     toastMs: 2600,
     stageUpMs: 3000,
     toastQueue: 1,
@@ -498,7 +501,7 @@ export const CONFIG = {
   // Markers in front of the owner: rays every n frames at these heights and spread to the owner's sides find them (whole objects up
   // to maxSize, kept for holdSec) and fade them to opacity; the ghost is the owner's own see-through copy behind anything tall.
   fade: { opacity: 0.28, every: 2, heights: [0.4, 1.2, 2], maxSize: 7, holdSec: 0.5, ghost: 0.6, spread: 0.25 },
-  render: { fov: 35, near: 0.1, far: 200, maxPixelRatio: 1.75, minPixelRatio: 1.25, upFps: 27, upSec: 10, maxFps: 30, shadowEvery: 3, hemi: 0.95, sun: 1.5, sunPos: [-8, 18, 10], shadowMap: 1024, shadowExtent: 16, shadowBias: -0.0004, toonSteps: [110, 190, 255], minFps: 22, qualityWindowSec: 2, pixelRatioStep: 0.25,
+  render: { fov: 35, near: 0.1, far: 200, maxPixelRatio: 1.75, minPixelRatio: 1.25, upFps: 27, upSec: 10, maxFps: 30, capSlack: 0.005, shadowEvery: 3, hemi: 0.95, sun: 1.5, sunPos: [-8, 18, 10], shadowMap: 1024, shadowExtent: 16, shadowBias: -0.0004, toonSteps: [110, 190, 255], minFps: 22, qualityWindowSec: 2, pixelRatioStep: 0.25,
     // Settings resolution: a fixed pixel ratio (capped by the screen) or null for automatic steps by frame rate.
     quality: { Auto: null, High: 2, Max: 3 }, qualityDefault: 'High' },
   label: { w: 256, h: 96, font: 'bold 64px "Baloo 2", sans-serif', stroke: 10, gauge: [8, 22, 96, 52], gaugeLow: 0.25, gaugeMid: 0.6, gaugeMin: 0.04 },

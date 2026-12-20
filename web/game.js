@@ -605,13 +605,14 @@ const sideRoom = (actor) => actor.items.length - mains(actor) < SD.carry;
 
 // Moves an actor along (dx, dz) and faces it that way.
 function step(actor, dx, dz, speed, dt) {
-  const p = actor.g.position, [x0, x1, z0, z1] = W.bounds;
+  const p = actor.g.position, [x0, x1, z0, z1] = W.bounds, from = p.clone();
   p.x = THREE.MathUtils.clamp(p.x + dx * speed * dt, x0, x1);
   p.z = THREE.MathUtils.clamp(p.z + dz * speed * dt, z0, Math.min(z1, reachZ));
   if (actor === player) solidPush(p);
   // Turns are quick but eased, so a reversal swings round over a few frames instead of snapping.
   actor.g.rotation.y += angleDiff(Math.atan2(dx, dz), actor.g.rotation.y) * Math.min(1, dt * G.turnRate);
-  actor.pace = Math.hypot(dx, dz);
+  // Pace is the ground really covered, so a walker held back by a wall or the lot's edge does not lean as if running.
+  actor.pace = Math.min(p.distanceTo(from) / (speed * dt), 1);
 }
 
 // Each car remembers its model for the album.
@@ -1422,7 +1423,7 @@ function walk(d, dt) {
   const p = d.g.position, t = d.path[0], dx = t.x - p.x, dz = t.z - p.z, dist = Math.hypot(dx, dz), stepLen = G.walkSpeed * dt;
   if (dist > 0) d.g.rotation.y = Math.atan2(dx, dz);
   if (dist <= stepLen) { p.copy(t); d.path.shift(); } else { p.x += dx / dist * stepLen; p.z += dz / dist * stepLen; }
-  stepPerson(d.g, d.path.length ? 1 : 0, dt);
+  stepPerson(d.g, dt);
   return d.path.length === 0;
 }
 
@@ -2814,7 +2815,7 @@ function update(dt, move) {
   syncStack(cafe.stack, cafe.stock, cafeTop, [0, S.meal.h / 2, -S.meal.gap / 2], mealGeo, mealMat, S.meal.cols);
   syncStack(profitStack, state.accounting ? THREE.MathUtils.clamp(Math.floor((total(INCOME) - total(EXPENSE)) / AC.stackPer), 0, AC.maxStack) : 0, profitTop, [0, S.bill[1] / 2, 0], billGeo, billMat);
   syncStack(kiosk.stack, state.coffee ? kiosk.stock : 0, kioskTop, [0, CF.cup.h / 2, 0], cupGeo, cupMat, 3);
-  [player, worker, temp, manager].filter(Boolean).forEach((a) => stepPerson(a.g, a.pace, dt, a === player && eye > 0.5 && a.stack.length > 0));
+  [player, worker, temp, manager].filter(Boolean).forEach((a) => stepPerson(a.g, dt, a === player && eye > 0.5 && a.stack.length > 0));
   [player, worker, temp].filter(Boolean).forEach((a) => {
     syncItems(a);
     a.lean += (-F.leanMax * a.pace - a.lean) * Math.min(dt * F.leanRate, 1);
@@ -3100,8 +3101,8 @@ if (BOT || SIM || params.has('probe')) window.__cr = { eye: () => eye, solidPush
 const PAUSE_CARDS = ['restore', 'adCard', 'feedback', 'done', 'panel', 'goals', 'chain', 'welcome', 'notice', 'settings', 'books', 'mapPanel', 'travel'];
 let since = 0, frameNo = 0;
 if (!BOT) renderer.setAnimationLoop(() => {
-  // Frames are capped at maxFps so the phone's GPU is not run flat out and does not heat up.
-  if ((since += clock.getDelta()) < 1 / R.maxFps) return;
+  // Frames are capped at maxFps so the phone's GPU is not run flat out; capSlack absorbs timer noise, else every other frame waits a vsync.
+  if ((since += clock.getDelta()) < 1 / R.maxFps - R.capSlack) return;
   const raw = since, dt = Math.min(raw, G.maxDt);
   since = 0;
   if (frameNo++ % R.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;

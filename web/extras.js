@@ -75,7 +75,7 @@ export function createExtras({ state, scene, station, earn, book, drive, label, 
   // A shopper walks from a charging car to the shelf, buys one item if any is left, then walks back and goes.
   function walk(p, to, dt) {
     const d = to.clone().sub(p.g.position), len = d.length(), step = EX.mart.walk * dt;
-    stepPerson(p.g, 1, dt);
+    stepPerson(p.g, dt);
     if (len <= step) { p.g.position.copy(to); return true; }
     p.g.position.addScaledVector(d, step / len);
     p.g.rotation.y = Math.atan2(d.x, d.z);

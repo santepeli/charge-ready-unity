@@ -332,9 +332,10 @@ function outline(group, scale) {
 }
 
 // Chibi person: big round head with eyes and cheeks, short body, swinging arms and legs; staff add a cap, apron, ⚡ badge and floor ring, customers show hair.
+const HIP = 0.45;
 export function buildPerson(color, staff = false) {
   const g = new THREE.Group(), limb = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); return p; };
-  const legs = [-0.12, 0.12].map((x) => limb(x, 0.45)), arms = [-0.33, 0.33].map((x) => limb(x, 0.98));
+  const legs = [-0.12, 0.12].map((x) => limb(x, HIP)), arms = [-0.33, 0.33].map((x) => limb(x, 0.98));
   legs.forEach((p) => { add(p, shape('Capsule', 0.11, 0.2, 4, 8), mat(COL.pants), 0, -0.2, 0); add(p, B(0.2, 0.1, 0.28), mat(COL.labelStroke), 0, -0.4, 0.04); });
   arms.forEach((p) => { add(p, shape('Capsule', 0.08, 0.24, 4, 8), mat(color), 0, -0.18, 0); add(p, shape('Sphere', 0.085, 8, 6), mat(COL.skin), 0, -0.36, 0); });
   add(g, shape('Capsule', 0.26, 0.28, 4, 12), mat(color), 0, 0.78, 0);
@@ -345,7 +346,7 @@ export function buildPerson(color, staff = false) {
   }
   add(g, shape('Sphere', 0.355, 16, 12, 0, Math.PI * 2, 0, 1.25), mat(staff ? color : COL.hair), 0, 1.56, -0.02);
   g.userData.limbs = { legs, arms };
-  g.userData.step = 0;
+  Object.assign(g.userData, { step: 0, amp: 0 });
   if (staff) {
     add(g, B(0.36, 0.05, 0.22), mat(color), 0, 1.62, 0.33);
     add(g, B(0.4, 0.4, 0.04), mat(COL.apron), 0, 0.72, 0.25);
@@ -362,17 +363,29 @@ export function buildPerson(color, staff = false) {
   return g;
 }
 
-// Swings legs and arms while a person moves (amount 0-1) and lets them settle when standing; a carrier holds both arms out front.
-export function stepPerson(g, amount, dt, carrying = false) {
-  const u = g.userData;
+// The gait runs on ground covered, not on time (the stride wheel): steps follow the real speed, so the planted foot keeps its grip at
+// a walk, a run or a boost, a walker pushed against a wall barely steps, and the swing eases out instead of snapping on a stop.
+export function stepPerson(g, dt, carrying = false) {
+  const u = g.userData, F = CONFIG.feel;
   if (!u.limbs) return;
-  u.step = amount > 0.05 ? u.step + dt * CONFIG.feel.stepRate : 0;
-  const swing = Math.sin(u.step) * CONFIG.feel.stepSwing * Math.min(amount, 1);
-  u.limbs.legs[0].rotation.x = swing;
-  u.limbs.legs[1].rotation.x = -swing;
-  const hold = carrying ? CONFIG.feel.carryArms : 0;
-  u.limbs.arms[0].rotation.x = hold || -swing;
-  u.limbs.arms[1].rotation.x = hold || swing;
+  const p = g.position, moved = Math.hypot(p.x - (u.lastX ?? p.x), p.z - (u.lastZ ?? p.z)), ground = moved < F.strideJump ? moved : 0;
+  u.lastX = p.x; u.lastZ = p.z;
+  // Stride length and step rate both grow with speed (each as its square root), so a stroll is short slow steps and a run long quick ones.
+  const share = dt > 0 ? Math.sqrt(Math.min(ground / dt / F.strideFull, 1)) : 0;
+  u.amp += (F.stepSwing * share - u.amp) * Math.min(dt * F.strideEase, 1);
+  // A step lasts as long as the planted foot's sweep (2 × leg × sin swing) takes to pass, stretched by strideGrip for a livelier pace.
+  u.step += Math.PI * ground * F.strideGrip / (2 * HIP * PERSON_K * Math.sin(F.stepSwing * Math.max(share, 0.05)));
+  // A triangle wave on the foot's offset moves the stance foot back at an even speed, as a foot planted on the ground does.
+  const tri = Math.asin(Math.sin(u.step)) * 2 / Math.PI, swing = Math.asin(Math.sin(u.amp) * tri), c = Math.cos(u.step);
+  const [l0, l1] = u.limbs.legs, lift = F.stepLift * u.amp / F.stepSwing;
+  l0.rotation.x = swing;
+  l1.rotation.x = -swing;
+  // The leg swinging forward lifts off the ground, so the eye reads which foot is planted.
+  l0.position.y = HIP + lift * Math.max(0, -c);
+  l1.position.y = HIP + lift * Math.max(0, c);
+  const hold = carrying ? F.carryArms : 0;
+  u.limbs.arms[0].rotation.x = hold || -swing * F.armShare;
+  u.limbs.arms[1].rotation.x = hold || swing * F.armShare;
 }
 
 function tree(parent, x, z, k) {
@@ -1318,7 +1331,7 @@ export function buildStationDecor(kind) {
       add(who, B(0.35, 0.4, 0.15), mat([C.siren, C.purple, C.mustard][i % 3]), 0.35, 0.5, 0);
       g.add(who);
       const z = -16 + i * 7, phase = i * 1.7;
-      anims.push((dt, t) => { const x = -14.5 + Math.sin(t * 0.3 + phase) * 1.5; who.position.set(x, 0, z); who.rotation.y = Math.cos(t * 0.3 + phase) > 0 ? Math.PI / 2 : -Math.PI / 2; stepPerson(who, 1, dt); });
+      anims.push((dt, t) => { const x = -14.5 + Math.sin(t * 0.3 + phase) * 1.5; who.position.set(x, 0, z); who.rotation.y = Math.cos(t * 0.3 + phase) > 0 ? Math.PI / 2 : -Math.PI / 2; stepPerson(who, dt); });
     }
     // Landmarks a passer-by remembers, the way real roadside malls do it: a giant pink donut turning on a pole by the plaza, a big LED
     // screen over the shops that flips between sale messages, pennant bunting along the shopfronts, a balloon arch over the plaza walk,
