@@ -25,4 +25,6 @@ html, n = re.subn(r'<script type="importmap">.*?</script>\s*<script type="module
 assert n == 1 and 'fonts/baloo' not in html
 open(out, 'w').write(html)
 PY
+# Parts stay under the 3.8 MB browser upload limit; join-game.js puts them back together before each build.
+split -n 2 -d -a 1 $OUT/assets/game.html $OUT/assets/game.part
 ls -la $OUT/assets/game.html | awk '{print $5}'
