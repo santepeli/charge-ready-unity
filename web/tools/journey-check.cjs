@@ -29,6 +29,8 @@ const CLOSERS = ['#keepPlaying', '#welcomeCollect', '#adNo', '#noticeLater', '#s
   await page.mouse.move(230, 560, { steps: 8 });
   await page.waitForTimeout(1200);
   await page.mouse.up();
+  // A player reads Rosa's welcome before the hints take over; the bot below plays without real time passing, so it waits here.
+  await page.waitForFunction(() => document.getElementById('toast').hidden, null, { timeout: 10000 }).catch(() => failures.push('Rosa\'s welcome never closed'));
   // The first three cars are the tutorial: a bot that walks where a player would records every hint and whether the pointer shows.
   const steps = await page.evaluate((pr) => {
     const g = window.__cr, p = g.player.g.position, brain = window.botBrain(pr.strategy, pr), seen = new Set();

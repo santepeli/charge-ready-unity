@@ -13,6 +13,7 @@ const CHECKS = [
   ['Sight (the owner keeps their own look on every spot of the lot, play and eye view; nothing blinks while walking; 5 stations)', 'sight-check.cjs', {}],
   ['Motion (every vehicle on road or lot, facing its way, no jumps, no crashes, no deadlocks; 5 stations)', 'motion-check.cjs', {}],
   ['Movement (touch drags against the idle arcade standard: start, stop, dead zone, speed curve, reversal, turns, cards)', 'move-check.cjs', {}],
+  ['Stride (planted feet at any speed, no running in place, no leg pop, steady 30 fps pacing on 60/90/120 Hz)', 'stride-check.cjs', {}],
   ['Feel (action sounds, yellow money, review screens)', 'feel-check.cjs', {}],
   ['Services (tire, repair, tow flows)', 'service-check.cjs', {}],
   ['Offline and VIP (away pay, welcome card, bill trail)', 'offline-check.cjs', {}],
