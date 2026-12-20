@@ -111,9 +111,18 @@ const PORT = 8141;
   if (!said.includes('No video')) fail(`no "no video" note when none is loaded (card: ${said})`);
   await app.click('#adYes');
   if (await none) fail('an unloaded video still paid');
+
+  // iOS app (react-native-webview): no ad or purchase card ever shows, rewards pay at once and the shop rows are hidden.
+  const ios = await openGame(browser, PORT, 'sim&ads', { errors, init: () => { window.ReactNativeWebView = { postMessage() {} }; } });
+  await ios.click('#startBtn');
+  if (!(await ios.evaluate(() => window.__cr.ads.rewarded('test')))) fail('iOS: a reward did not pay');
+  await ios.evaluate(() => window.__cr.ads.breakAd());
+  if (await ios.evaluate(() => !document.getElementById('adCard').hidden || !document.getElementById('adWarn').hidden)) fail('iOS: an ad card or warning showed');
+  await ios.click('#settingsBtn');
+  if (await ios.evaluate(() => !document.getElementById('shopNoAds').parentElement.hidden || !document.getElementById('shopStarterRow').hidden)) fail('iOS: shop rows show in Settings');
   await browser.close();
   server.close();
   if (errors.length) fail(`page errors: ${errors.slice(0, 3).join(' | ')}`);
-  console.log(failures.length ? `FAIL\n- ${failures.join('\n- ')}` : 'PASS (pad ad, skip, shop cancel and buy, reload, No Ads, break ad timing, starter once, app AdMob bridge)');
+  console.log(failures.length ? `FAIL\n- ${failures.join('\n- ')}` : 'PASS (pad ad, skip, shop cancel and buy, reload, No Ads, break ad timing, starter once, app AdMob bridge, iOS without ads or shop)');
   process.exitCode = failures.length ? 1 : 0;
 })();
