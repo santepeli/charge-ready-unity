@@ -7,7 +7,8 @@ cp $SRC/*.js $W/ && cp -r $SRC/assets $W/
 cp $SRC/node_modules/three/build/three.module.js $W/vendor/
 cp $SRC/node_modules/three/examples/jsm/loaders/GLTFLoader.js $W/vendor/addons/loaders/
 cp $SRC/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js $W/vendor/addons/utils/
-cp /tmp/fs/package/files/baloo-2-latin-600-normal.woff2 /tmp/fs/package/files/baloo-2-latin-800-normal.woff2 $W/fonts/
+FONTS=${FONTS:-/tmp/fs/package/files}
+cp $FONTS/baloo-2-latin-600-normal.woff2 $FONTS/baloo-2-latin-800-normal.woff2 $W/fonts/
 python3 - "$SRC/index.html" "$W/index.html" <<'PY'
 import sys
 s = open(sys.argv[1]).read()
