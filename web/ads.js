@@ -6,7 +6,7 @@ const AD = CONFIG.ads, $ = (id) => document.getElementById(id);
 const native = window.ChargeReadyAds, waiting = new Map();
 let seq = 0;
 window.__adDone = (id, watched) => { waiting.get(id)?.(watched); waiting.delete(id); };
-// The iOS app has no ads or purchases yet: rewards come free and the shop is hidden.
+// The iOS app has no purchases yet, so its shop is hidden; without the ad bridge its rewards come free.
 export const storeless = () => !!window.ReactNativeWebView;
 const playNative = (kind) => new Promise((done) => { const id = `ad${++seq}`; waiting.set(id, done); native.show(id, kind); });
 
@@ -57,7 +57,7 @@ export function createAds(shop, { skip, track, onBuy }) {
     // A rewarded video the player asked for; true when it was watched to the end.
     async rewarded(where) {
       track(`ad_offer_${where}`);
-      let ok = skip || storeless();
+      let ok = skip || (storeless() && !native);
       if (!ok && native) {
         // No video loaded yet (offline, or the ad network had none): say so instead of failing silently.
         if (native.ready('rewarded')) ok = await playNative('rewarded');
@@ -69,7 +69,7 @@ export function createAds(shop, { skip, track, onBuy }) {
     },
     // A break ad between stages, only when the player has no No Ads and the last ad is long enough ago.
     async breakAd() {
-      if (skip || storeless() || shop.noAds || now() - lastAd < AD.gapSec) return;
+      if (skip || (storeless() && !native) || shop.noAds || now() - lastAd < AD.gapSec) return;
       lastAd = now();
       track('ad_break');
       await warn();
