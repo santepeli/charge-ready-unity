@@ -2,7 +2,7 @@
   "expo": {
     "name": "Charge Ready",
     "slug": "charge-ready",
-    "version": "1.17.0",
+    "version": "1.18.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -29,6 +29,23 @@
       "eas": {
         "projectId": "df2e7607-1540-4d18-bfee-8b6a62b595e9"
       }
-    }
+    },
+    "plugins": [
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-4806456321928531~2643584284",
+          "skAdNetworkItems": [
+            "cstr6suwn9.skadnetwork"
+          ]
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "This lets us show ads that fit you better. The game works the same either way."
+        }
+      ]
+    ]
   }
 }
