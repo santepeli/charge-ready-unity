@@ -1,5 +1,6 @@
 // Ads and shop check: the test ad and shop cards, the half-paid pad finished by a rewarded ad, purchases that survive a reload,
 // and break ads that respect the first minutes and the gap.
+const fs = require('fs'), path = require('path');
 const { serve, launch, openGame } = require('./harness.cjs');
 
 const PORT = 8141;
@@ -120,9 +121,25 @@ const PORT = 8141;
   if (await ios.evaluate(() => !document.getElementById('adCard').hidden || !document.getElementById('adWarn').hidden)) fail('iOS: an ad card or warning showed');
   await ios.click('#settingsBtn');
   if (await ios.evaluate(() => !document.getElementById('shopNoAds').parentElement.hidden || !document.getElementById('shopStarterRow').hidden)) fail('iOS: shop rows show in Settings');
+
+  // iOS app with the AdMob bridge: the real BRIDGE script from ios/ads.js, the app side answered here as AdMob would.
+  const BRIDGE = fs.readFileSync(path.join(__dirname, '../../ios/ads.js'), 'utf8').match(/BRIDGE = `(.*)`;/)[1];
+  const iosAds = await openGame(browser, PORT, 'sim&ads', { errors, initArg: BRIDGE, init: (src) => {
+    window.__sent = [];
+    window.ReactNativeWebView = { postMessage: (m) => { const { id, kind } = JSON.parse(m); window.__sent.push(kind); setTimeout(() => window.__adDone(id, window.__watch), 50); } };
+    eval(src);
+    window.__ads = { rewarded: true, interstitial: true };
+  } });
+  await iosAds.click('#startBtn');
+  const paid = await iosAds.evaluate(async () => { window.__watch = true; const a = await window.__cr.ads.rewarded('test'); window.__watch = false; const b = await window.__cr.ads.rewarded('test'); return [a, b]; });
+  if (!paid[0] || paid[1]) fail(`iOS bridge: watched/skipped ads paid ${paid}`);
+  const asked = await iosAds.evaluate(async () => { window.__ads.rewarded = false; const p = window.__cr.ads.rewarded('test'); await new Promise((r) => setTimeout(r, 300)); const card = !document.getElementById('adCard').hidden; document.getElementById('adNo').click(); await p; return { card, sent: window.__sent }; });
+  if (!asked.card || asked.sent.length !== 2) fail(`iOS bridge: missing "No video yet" card or extra ad request ${JSON.stringify(asked)}`);
+  await iosAds.click('#settingsBtn');
+  if (await iosAds.evaluate(() => !document.getElementById('shopNoAds').parentElement.hidden)) fail('iOS bridge: shop rows show in Settings');
   await browser.close();
   server.close();
   if (errors.length) fail(`page errors: ${errors.slice(0, 3).join(' | ')}`);
-  console.log(failures.length ? `FAIL\n- ${failures.join('\n- ')}` : 'PASS (pad ad, skip, shop cancel and buy, reload, No Ads, break ad timing, starter once, app AdMob bridge, iOS without ads or shop)');
+  console.log(failures.length ? `FAIL\n- ${failures.join('\n- ')}` : 'PASS (pad ad, skip, shop cancel and buy, reload, No Ads, break ad timing, starter once, app AdMob bridge, iOS without ads or shop, iOS AdMob bridge)');
   process.exitCode = failures.length ? 1 : 0;
 })();
